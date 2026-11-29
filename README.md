@@ -6,9 +6,9 @@ saved meal; a multimodal AI produces a rough-but-consistent calorie/macro estima
 review and commit. It's a single-owner tool — no accounts, PIN-gated — whose success is
 measured by *continuity* (logging every day) rather than lab-grade accuracy.
 
-> Status: **early development.** The current app is still close to the Expo starter
-> scaffold; product features are being built slice by slice from the roadmap. See
-> `context/foundation/roadmap.md` for the sequence.
+> **Status:** feature-complete for v1. Every slice on the roadmap has shipped: free-text,
+> nutrition-label and plate-photo logging, saved meals, a structured day view, training and
+> a dynamic calorie budget, trends, and a PIN gate. See `context/foundation/roadmap.md`.
 
 ## What it does
 
@@ -31,8 +31,13 @@ The full product intent (vision, user stories, `FR-###` requirements) lives in
 
 - **App:** Expo SDK 57 (React Native 0.86, React 19.2) with `expo-router` typed routes;
   home-grown theming (`src/constants/theme.ts`, `ThemedText` / `ThemedView`).
-- **Backend:** Supabase (Postgres + Storage) as a private, single-owner store, with a
-  thin serverless proxy (planned) that keeps the AI key off-device.
+- **Backend:** Supabase (Postgres + Storage, row-level security) as a private,
+  single-owner store.
+- **AI estimation:** a Supabase Edge Function (`supabase/functions/estimate`, Deno) that calls
+  Anthropic Claude for multimodal calorie/macro estimates, so the API key never reaches the
+  device.
+- **Web hosting:** static Expo web export deployed to Netlify, with security headers and
+  `noindex`.
 - **Data layer:** a typed repository over `supabase-js` with TanStack Query
   (fetch-on-focus, cache persistence).
 
@@ -57,7 +62,7 @@ src/
   components/     UI + platform-specific files (*.web.tsx / *.tsx)
   constants/      theme (single source of truth)
   hooks/          color-scheme / theme hooks
-supabase/         Supabase project (migrations, config) — added by the data backbone
+supabase/         Supabase project: migrations, RLS, storage, and the `estimate` Edge Function
 context/          10x workflow: foundation docs (prd, tech-stack, roadmap) + changes/
 ```
 
