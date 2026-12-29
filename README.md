@@ -98,3 +98,7 @@ Then press `w` for the web, `i` for iOS or `a` for Android. [Running it](docs/ru
 Version 1 is complete: every step on the [roadmap](context/foundation/roadmap.md) is built. It is a personal tool for one person, and its numbers are estimates, not medical advice.
 
 The [product requirements](context/foundation/prd.md) and a plan for each change are in [`context/`](context/).
+
+## Licence
+
+MIT, see [LICENSE](LICENSE), which also holds the notice of the Expo starter template.
