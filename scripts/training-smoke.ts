@@ -12,6 +12,7 @@
 // The claims it protects:
 //   * computeDayLedger/sumTrainingBurn are correct, including a day where
 //     burned exceeds consumed (net goes negative, never clamped to zero)
+//   * macrosWithTraining adds the burn to carbs and fat, and leaves protein alone
 //   * createTrainingSession + listTrainingSessionsForDay round-trip a real row
 //   * updateTrainingSession's burn_kcal change is reflected in the next
 //     day-ledger computation
@@ -28,6 +29,7 @@ import type { TrainingSession } from '@/data/types';
 import { computeDayLedger } from '@/lib/day-ledger';
 import { sumTrainingBurn } from '@/lib/sum-training-burn';
 import { supabase } from '@/lib/supabase';
+import { macrosWithTraining } from '@/lib/training-targets';
 
 function assert(cond: unknown, msg: string): asserts cond {
   if (!cond) throw new Error(`ASSERT FAILED: ${msg}`);
@@ -79,6 +81,21 @@ async function main() {
   // 0d. sumTrainingBurn alone, on an empty list.
   assert(sumTrainingBurn([]) === 0, 'sumTrainingBurn([]) was not 0');
   console.log('✓ sumTrainingBurn: empty list sums to zero');
+
+  // 0e. The burn reaches the macro targets: 400 kcal is 12 g of fat (27.5%) and
+  //     73 g of carbs, which is 400 kcal again. A rest day changes nothing.
+  const resting = { calories: 2136, protein_g: 144, carbs_g: 244, fat_g: 65 };
+  const trained = macrosWithTraining(resting, 400);
+  assert(
+    trained.protein_g === 144 && trained.carbs_g === 317 && trained.fat_g === 77,
+    `macros after a 400 kcal session were ${JSON.stringify(trained)}, want 144/317/77`,
+  );
+  const rested = macrosWithTraining(resting, 0);
+  assert(
+    rested.protein_g === 144 && rested.carbs_g === 244 && rested.fat_g === 65,
+    `macros on a rest day were ${JSON.stringify(rested)}, want the resting 144/244/65`,
+  );
+  console.log('✓ macrosWithTraining: burn goes to carbs and fat, protein and rest days unchanged');
 
   // 1. Authenticate as the owner. The live round trip below relies on this session.
   const signIn = await supabase.auth.signInWithPassword({

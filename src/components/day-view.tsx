@@ -14,7 +14,7 @@
 // the left column's slack, the empty meal sections split the right pane's.
 // Training moved off this screen entirely (it has its own tab now, with full
 // cross-day history); this component keeps `useDaySessions` only to compute
-// `burned` for the hero/ledger.
+// `burned` for the hero/ledger and the macro targets it raises.
 //
 // Each of the five sections is a *container*, not just a heading: an empty one
 // renders a dashed add tile (`section-add-tile.tsx`) that composes straight
@@ -48,6 +48,7 @@ import { groupEntriesBySection } from '@/lib/group-by-section';
 import type { MacroTotals } from '@/lib/sum-macros';
 import { sumMacros } from '@/lib/sum-macros';
 import { sumTrainingBurn } from '@/lib/sum-training-burn';
+import { macrosWithTraining } from '@/lib/training-targets';
 
 /** One `SectionList` section: the five fixed groups from `groupEntriesBySection`. */
 type DaySection = {
@@ -126,6 +127,9 @@ export function DayView({
         }));
 
   const macros = sumMacros(entries);
+  // Training raises the macro targets along with the calories. The hero and the
+  // ledger still get the resting `targets`: they add `burned` on their own.
+  const macroTargets = targets ? macrosWithTraining(targets, burned) : null;
 
   // Shared between both shapes below — only the header/container wiring
   // around this list differs.
@@ -168,11 +172,11 @@ export function DayView({
   const stats = (
     <>
       <DayTotal entries={entries} targets={targets} burned={burned} />
-      {targets ? (
+      {macroTargets ? (
         <MacroCards
-          protein={{ consumed: macros.protein_g, target: targets.protein_g }}
-          carbs={{ consumed: macros.carbs_g, target: targets.carbs_g }}
-          fat={{ consumed: macros.fat_g, target: targets.fat_g }}
+          protein={{ consumed: macros.protein_g, target: macroTargets.protein_g }}
+          carbs={{ consumed: macros.carbs_g, target: macroTargets.carbs_g }}
+          fat={{ consumed: macros.fat_g, target: macroTargets.fat_g }}
         />
       ) : null}
       <DayLedger

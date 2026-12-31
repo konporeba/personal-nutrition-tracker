@@ -84,17 +84,21 @@ The 1.2 stands for a day without exercise, and it is the same whichever activity
 
 You can replace any target with a number of your own. It stays until you clear it, also when your weight changes.
 
+The targets you have not set follow the ones you have. Change the calories to 2,000 and fat and carbs are worked out again from 2,000, by the rules above; protein stays the same, because it depends on your weight. A macro you set yourself does not move. To let it follow the calories again, clear it.
+
 ## Training
 
 <img src="images/phone-training.webp" width="300" alt="Training sessions with the calories each one burned">
 
 Log the type, intensity, minutes and calories burned. The burn is the number you enter, for example from your watch; it is not estimated by AI. It is added to that day's budget.
 
+The macro targets of that day grow with it: 27.5% of the burned calories go to fat and the rest to carbs. Protein stays the same. A 400 kcal session adds 12 g of fat and 73 g of carbs. The Profile page keeps showing the targets for a day without training.
+
 ## Another day
 
 Pick a day at the top of Today to see it, and to log what you forgot. The popup and the review both name the day before anything is saved.
 
-A past day keeps the targets that applied then. Changing your goal today does not rewrite last week.
+A past day keeps the targets that applied then, plus its own training. Changing your goal today does not rewrite last week.
 
 ## Trends
 

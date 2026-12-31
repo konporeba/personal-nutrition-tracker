@@ -4,7 +4,8 @@
 // Stats save as a batch; targets re-derive from the saved stats + latest weight
 // via `useTargets`. Overrides are nullable columns edited here: an empty
 // override field means "use derived", so the derived value is never stored and
-// re-derivation can't clobber an override.
+// re-derivation can't clobber an override. The targets left to derive follow the
+// ones that were set: a new calorie target moves the macros with it.
 import { useRouter } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet } from 'react-native';
@@ -381,6 +382,11 @@ function ProfileForm({ profile, security }: { profile: Profile | null; security:
           <ThemedText type="micro" themeColor="textMuted">
             Each target saves on its own — the tick applies the number you typed, the cross clears
             it and hands the target back to the derived value.
+          </ThemedText>
+          <ThemedText type="micro" themeColor="textMuted">
+            Change the calories and the macros follow: protein stays tied to your weight, fat is
+            27.5% of the calories, carbs are the rest. A macro you set yourself stays as it is.
+            Training raises that day&apos;s calories, carbs and fat on top of these.
           </ThemedText>
         </>
       ) : null}
