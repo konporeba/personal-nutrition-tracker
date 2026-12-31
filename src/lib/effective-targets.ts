@@ -4,8 +4,9 @@
 //
 // The override risk (the roadmap's named risk) is solved structurally: derived
 // targets are never stored, so re-derivation cannot clobber an override. This
-// module simply computes the derived numbers on demand and lets any non-null
-// override win, per field.
+// module simply computes the numbers on demand from the non-null overrides. An
+// override always wins its own field, and the fields left to derive are worked out
+// from it, so changing the calorie target changes the macros with it.
 
 import type { Profile } from '@/data/types';
 import { deriveTargets, type Targets } from '@/lib/derive-targets';
@@ -19,26 +20,28 @@ const OVERRIDE_COLUMNS: { field: keyof Targets; column: keyof Profile }[] = [
 ];
 
 /**
- * The effective targets: `deriveTargets(profile stats, weightKg)` with each
- * field replaced by its override column when that column is non-null. The
- * caller supplies `weightKg` because current weight lives in the body_weights
- * series, not the profile.
+ * The effective targets: `deriveTargets(profile stats, weightKg)` with every
+ * non-null override column held fixed (see `deriveTargets` for how the others
+ * follow). The caller supplies `weightKg` because current weight lives in the
+ * body_weights series, not the profile.
  */
 export function effectiveTargets(profile: Profile, weightKg: number): Targets {
-  const derived = deriveTargets({
-    height_cm: profile.height_cm,
-    age: profile.age,
-    sex: profile.sex,
-    goal: profile.goal,
-    weight_kg: weightKg,
-  });
-
-  const result = { ...derived };
+  const fixed: Partial<Targets> = {};
   for (const { field, column } of OVERRIDE_COLUMNS) {
     const override = profile[column];
-    if (typeof override === 'number') result[field] = override;
+    if (typeof override === 'number') fixed[field] = override;
   }
-  return result;
+
+  return deriveTargets(
+    {
+      height_cm: profile.height_cm,
+      age: profile.age,
+      sex: profile.sex,
+      goal: profile.goal,
+      weight_kg: weightKg,
+    },
+    fixed,
+  );
 }
 
 /**

@@ -22,6 +22,7 @@ Where to read more:
 - **Nothing from the AI is logged without review.** `src/app/(today)/review.tsx` is the gate. Only a saved meal skips it.
 - **One AI call per estimate**, and none for saved or manual entries. Photos are staged and shown before the call is spent.
 - **Sedentary-baseline budget:** the multiplier is fixed at 1.2, and every logged session adds its burn. `activity_level` is stored but must never enter the derivation, or training is counted twice.
+- **Macros follow the calories.** `deriveTargets` works out every target the owner has not set from the ones they have; an override is never changed. `macrosWithTraining` adds a day's burn to carbs and fat when the day is shown. Snapshots store the resting targets only.
 - **Training burn is typed by the owner**, never estimated by AI.
 - **Past days are frozen.** Each day has a snapshot in `daily_targets`; only today follows the profile.
 - Photos are evidence only and are never shown as an entry's picture.

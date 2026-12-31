@@ -7,6 +7,8 @@
 //   * deriveTargets matches hand-computed values across goals (incl. the worked
 //     example) — the same pure code the UI and Today run
 //   * upsertProfile -> getProfile round-trips the stats
+//   * macros left to derive follow the targets the owner set, and a macro the
+//     owner set is never changed
 //   * an override survives an unrelated stat change: effectiveTargets keeps the
 //     overridden field while the others re-derive (the roadmap's named risk)
 //   * "reset to derived" (null override) returns the computed number
@@ -74,6 +76,38 @@ const DERIVE_CASES: { label: string; input: Parameters<typeof deriveTargets>[0];
   },
 ];
 
+/**
+ * The worked example (2136 kcal, 144/244/65 derived) with targets set by hand.
+ * Fat = 27.5% of the calories / 9; carbs = (calories - protein*4 - fat*9) / 4.
+ */
+const FIXED_CASES: { label: string; fixed: Partial<Targets>; want: Targets }[] = [
+  {
+    label: 'calories down to 1800',
+    fixed: { calories: 1800 },
+    want: { calories: 1800, protein_g: 144, carbs_g: 182, fat_g: 55 },
+  },
+  {
+    label: 'calories up to 2600',
+    fixed: { calories: 2600 },
+    want: { calories: 2600, protein_g: 144, carbs_g: 328, fat_g: 79 },
+  },
+  {
+    label: 'calories 2000 with protein set to 180: carbs give way',
+    fixed: { calories: 2000, protein_g: 180 },
+    want: { calories: 2000, protein_g: 180, carbs_g: 183, fat_g: 61 },
+  },
+  {
+    label: 'calories 2000 with every macro set: nothing moves',
+    fixed: { calories: 2000, protein_g: 150, carbs_g: 200, fat_g: 70 },
+    want: { calories: 2000, protein_g: 150, carbs_g: 200, fat_g: 70 },
+  },
+  {
+    label: 'calories too low for protein and fat: carbs stop at zero',
+    fixed: { calories: 700 },
+    want: { calories: 700, protein_g: 144, carbs_g: 0, fat_g: 21 },
+  },
+];
+
 // The repo's upsert builds an INSERT tuple before ON CONFLICT resolves, so every
 // write must carry all NOT NULL stat columns (the UI always resends them). These
 // are the five stats; overrides are layered on per test.
@@ -126,6 +160,10 @@ async function main() {
     assertTargets(deriveTargets(input), want, `deriveTargets ${label}`);
   }
   console.log(`✓ deriveTargets: ${DERIVE_CASES.length} hand-computed cases, all correct`);
+  for (const { label, fixed, want } of FIXED_CASES) {
+    assertTargets(deriveTargets(DERIVE_CASES[0].input, fixed), want, `fixed targets: ${label}`);
+  }
+  console.log(`✓ macros follow the targets set by hand: ${FIXED_CASES.length} cases, all correct`);
 
   // 1. Authenticate as the owner. Every repo call relies on this session.
   const signIn = await supabase.auth.signInWithPassword({
@@ -176,20 +214,18 @@ async function main() {
     );
     {
       const eff = effectiveTargets(withOverride, TEST_WEIGHT_KG);
-      const derived = deriveTargets(DERIVE_AGE30);
-      assert(eff.calories === OVERRIDE, `effective calories ${eff.calories}, want override ${OVERRIDE}`);
-      assert(
-        eff.protein_g === derived.protein_g &&
-          eff.carbs_g === derived.carbs_g &&
-          eff.fat_g === derived.fat_g,
-        'non-overridden macros should equal derived',
+      assertTargets(
+        eff,
+        { calories: OVERRIDE, protein_g: 144, carbs_g: 219, fat_g: 61 },
+        'macros should follow the calorie override',
       );
     }
-    console.log(`✓ override persists; effective calories == ${OVERRIDE}, macros == derived`);
+    console.log(`✓ override persists; effective calories == ${OVERRIDE}, macros follow it`);
 
     // Change only the stats (age 40), NOT touching the override columns — exactly
     // a "save your stats" that omits the override fields. The override must
-    // survive untouched while the other three re-derive to the new age. This is
+    // survive untouched, and the macros keep following it: age only reaches them
+    // through the calories, which are set. This is
     // the structural proof of the named risk: derived values are never written,
     // so a stat save cannot clobber an override.
     const olderStats = await upsertProfile({ ...BASE_STATS, age: 40 });
@@ -200,10 +236,10 @@ async function main() {
     );
     assertTargets(
       effectiveTargets(olderStats, TEST_WEIGHT_KG),
-      { calories: OVERRIDE, protein_g: 144, carbs_g: 233, fat_g: 63 },
+      { calories: OVERRIDE, protein_g: 144, carbs_g: 219, fat_g: 61 },
       'effectiveTargets after age->40 with a calorie override',
     );
-    console.log('✓ override intact after a stat-only save; the other three re-derived');
+    console.log('✓ override intact after a stat-only save; the macros still follow it');
 
     // 4. Reset to derived: a full save with the override nulled returns derived.
     const cleared = await upsertProfile({ ...BASE_STATS, age: 40, calorie_target_override: null });

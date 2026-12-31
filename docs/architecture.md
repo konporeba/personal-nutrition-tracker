@@ -31,7 +31,7 @@ sequenceDiagram
 - **One AI call per estimate.** Photos are shown before they are sent, so a blurry one costs nothing.
 - **A note describes food.** The text you add to a photo is passed to Claude as a description, not as instructions.
 - **The AI key stays on the server.** The app never holds it.
-- **Rest and training stay apart.** The budget assumes a day without exercise, and training is added to it. The activity level is saved but not used in the sum.
+- **Rest and training stay apart.** The budget assumes a day without exercise, and training is added to it: to the calories in `day-ledger.ts`, to carbs and fat in `training-targets.ts`. The activity level is saved but not used in the sum.
 - **Past days are frozen.** Each day keeps a snapshot of its targets. Only today follows the profile.
 - **Deleting is soft.** A deleted row gets a date in `deleted_at`, so that the other devices see it go. Every read has to leave such rows out.
 - **Screens do not talk to Supabase.** They go through `src/data/`, where the queries are.
